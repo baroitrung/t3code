@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 import { getMessages, msg, onLocaleChange } from "gt-react";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
+import { syncAsciiDither } from "./lib/asciiDither";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
 import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
@@ -114,6 +115,7 @@ function startClientAppearance(): void {
       if (previous?.sidebarTint !== settings.sidebarTint) {
         root.style.setProperty("--sidebar-tint", `${settings.sidebarTint}%`);
       }
+      syncAsciiDither(windowGlass && settings.windowAsciiDither);
     }
     if (
       previous?.glassOpacity !== settings.glassOpacity ||

@@ -13,6 +13,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { isMacPlatform, isWindowsPlatform } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
+import { Switch } from "../ui/switch";
 import { SettingResetButton, SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
@@ -80,6 +81,36 @@ function GlassSlider({ field, description }: { field: SliderKey; description?: s
             }}
           />
         </div>
+      }
+    />
+  );
+}
+
+function AsciiDitherSetting() {
+  const gt = useGT();
+  const setting = useSearchableSetting()("setting-ascii-dither");
+  const material = useScopedSettings((settings) => settings.windowMaterial);
+  const enabled = useScopedSettings((settings) => settings.windowAsciiDither);
+  const update = useUpdateScopedSettings();
+  return (
+    <SettingsRow
+      {...setting}
+      description={gt`Adds a still pattern of characters to the window’s corners, behind your content. Terminals and code get a solid background.`}
+      resetAction={
+        enabled !== DEFAULT_CLIENT_SETTINGS.windowAsciiDither ? (
+          <SettingResetButton
+            ariaLabel={gt`Reset ${{ name: setting.title }} to default`}
+            onClick={() => update({ windowAsciiDither: DEFAULT_CLIENT_SETTINGS.windowAsciiDither })}
+          />
+        ) : null
+      }
+      control={
+        <Switch
+          checked={enabled}
+          disabled={material === "off"}
+          onCheckedChange={(checked) => update({ windowAsciiDither: Boolean(checked) })}
+          aria-label={setting.title}
+        />
       }
     />
   );
@@ -184,6 +215,7 @@ export function WindowGlassSettings() {
         field="glassBlur"
         description={gt`Blurs content behind menus, dialogs, and the composer.`}
       />
+      <AsciiDitherSetting />
     </SettingsSection>
   );
 }

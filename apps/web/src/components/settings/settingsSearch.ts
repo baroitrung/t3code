@@ -437,6 +437,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("glass blur tint transparency opacity")],
   },
   {
+    id: "setting-ascii-dither",
+    title: msg("ASCII dither"),
+    to: "/settings/appearance",
+    desktopOnly: true,
+    windowGlassOnly: true,
+    searchTerms: [msg("glass background pattern texture characters")],
+  },
+  {
     // Prefixed because the slider control already owns the `glass-opacity` id.
     id: "setting-glass-opacity",
     title: msg("Glass opacity"),

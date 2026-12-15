@@ -51,6 +51,7 @@ const clientSettings: ClientSettings = {
   sidebarTint: 44,
   sidePanelTint: 0,
   glassBlur: 10,
+  windowAsciiDither: true,
   onboardingCompletedAt: null,
   panelAnimationDurationMs: 0,
   proactivePanelsEnabled: true,

@@ -2010,6 +2010,31 @@ body {
       transparent
     );
   }
+
+  html.window-glass[data-ascii-dither] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--foreground);
+    opacity: 0.6;
+    /* The mask is encoded asynchronously; without a fallback the layer flashes solid. */
+    mask: var(--ascii-dither-mask, linear-gradient(transparent, transparent)) 0 0 / 100% 100%
+      no-repeat;
+  }
+
+  /* Keep the pattern out from behind terminal and code text. */
+  html.window-glass[data-ascii-dither] [data-thread-terminal-drawer] {
+    background-color: var(--background);
+  }
+
+  html.window-glass[data-ascii-dither]
+    [data-chat-workspace]
+    > [data-preview-panel-mode="inline"]
+    .file-preview-virtualizer {
+    --code-background: var(--background);
+  }
 }
 
 /* Keep the modal in place and focused while the preview button is held. */
