@@ -62,13 +62,17 @@ export function composerMainSurfaceClassName(className?: string) {
   );
 }
 
-/** A row under the card (environment, worktree, branch); page-coloured glass hides the timeline scrolling behind it. */
+/** A drawer tucked under the card (environment, worktree, branch), one tone apart from it; its glass hides the timeline scrolling behind it. */
 function ContextStrip({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="composer-context-strip"
       className={cn(
-        "group/composer-context surface-glass relative flex w-full items-center gap-2 overflow-x-clip px-2 pt-2 text-muted-foreground",
+        "group/composer-context relative isolate -mt-4 flex w-full items-center gap-2 overflow-x-clip px-2 pt-5 pb-1 text-muted-foreground",
+        // The card is translucent, so the drawer is masked to show only below it and beside its rounded bottom corners.
+        "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-b-2xl before:border before:border-t-0 before:border-(--chat-composer-contrast-outline) before:[mask:linear-gradient(#000_0_0)_0_calc(1rem-1px)/100%_100%_no-repeat,radial-gradient(circle_at_100%_0,transparent_calc(1rem-0.5px),#000_1rem)_0_0/1rem_1rem_no-repeat,radial-gradient(circle_at_0_0,transparent_calc(1rem-0.5px),#000_1rem)_100%_0/1rem_1rem_no-repeat]",
+        "[--chat-composer-drawer-surface:color-mix(in_oklab,var(--chat-composer-glass-surface),var(--foreground)_5%)] before:bg-(--chat-composer-drawer-surface)/(--glass-opacity) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation)",
+        "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-drawer-surface)",
         className,
       )}
       {...props}
