@@ -29,6 +29,11 @@ export async function openFileSuggestionsUnderTallDraft(browser: Browser, screen
   }
   await browser.keyboard.press("Control+End");
   await browser.keyboard.type(" @");
+  await waitForFileSuggestions(browser);
+}
+
+/** Waits until the menu, which mounts after the keystroke that opens it, lists every file. */
+export async function waitForFileSuggestions(browser: Browser) {
   await expect
     .poll(() =>
       browser.evaluate(
