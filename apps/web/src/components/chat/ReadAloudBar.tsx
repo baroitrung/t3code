@@ -17,7 +17,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerBanner } from "./ComposerBanner";
 import { VoiceWaveform } from "./VoiceInputPill";
 
-/** Tucked above the composer while a reply is read: what it is doing, how loud, how fast. */
+/** Above the composer while a reply is read: what it is doing, how loud, how fast. */
 export function ReadAloudBar() {
   const gt = useGT();
   const speedFormat = new Intl.NumberFormat(useFormattingLocale());

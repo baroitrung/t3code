@@ -1,7 +1,9 @@
 import { type ReactNode, useDeferredValue, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { observeResize } from "~/lib/observeResize";
+import { cn } from "~/lib/utils";
 import { usePortalContainer } from "../ui/portal-container";
+import { composerMenuSurfaceClassName } from "./ComposerSurface";
 
 type ComposerCommandMenuPosition = {
   bottom: number;
@@ -45,31 +47,25 @@ export function ComposerCommandMenuLayer(props: {
     const view = anchor.ownerDocument.defaultView ?? window;
 
     const updatePosition = () => {
-      const form = anchor.closest<HTMLElement>('[data-chat-composer-form="true"]');
-      const mainSurface = form?.querySelector<HTMLElement>(
-        '[data-chat-composer-main-surface="true"]',
-      );
-      const rect = (mainSurface ?? form ?? anchor).getBoundingClientRect();
-      const rootFontSizePx =
-        Number.parseFloat(view.getComputedStyle(view.document.documentElement).fontSize) || 16;
-      const drawerInsetRem = Number.parseFloat(
-        view.getComputedStyle(form ?? anchor).getPropertyValue("--chat-composer-drawer-inset"),
-      );
-      const drawerInset = drawerInsetRem * rootFontSizePx;
-      const width = rect.width - drawerInset * 2;
+      const shell = anchor.closest<HTMLElement>('[data-slot="composer-shell"]') ?? anchor;
+      const rect = shell.getBoundingClientRect();
+      // The frame is the shell's ::before, which can start above, below or beside the shell's box.
+      const frame = view.getComputedStyle(shell, "::before");
+      const frameTop = Number.parseFloat(frame.top) || 0;
+      const frameLeft = Number.parseFloat(frame.left) || 0;
+      const width = rect.width - frameLeft * 2;
       if (width <= 0) {
         setPosition(null);
         return;
       }
-      const composerOverlap = rootFontSizePx + 1;
-      const spaceAbove = rect.top + composerOverlap;
+      const spaceAbove = rect.top + frameTop;
       const bottom = view.innerHeight - spaceAbove;
       const floorHeight = Math.max(96, spaceAbove - 24);
       const maxHeight = canOverflowTop ? floorHeight : Math.min(floorHeight, view.innerHeight);
       const next = {
         // With too little room above, the menu slides down over the composer instead of past the window top.
         bottom: canOverflowTop ? bottom : Math.min(bottom, view.innerHeight - maxHeight),
-        left: rect.left + drawerInset,
+        left: rect.left + frameLeft,
         maxHeight,
         width,
       };
@@ -95,22 +91,30 @@ export function ComposerCommandMenuLayer(props: {
     };
   }, [anchor, canOverflowTop]);
 
-  if (!anchor || !position) return null;
-
-  return createPortal(
-    // An open modal (such as a sheet at z-(--z-sheet)) marks the page aria-hidden; hide with it so z-50 can't paint over.
-    <div
-      className="pointer-events-auto fixed z-50 flex flex-col aria-hidden:hidden"
-      data-composer-drawer-layer="true"
-      style={{
-        bottom: position.bottom,
-        left: position.left,
-        maxHeight: position.maxHeight,
-        width: position.width,
-      }}
-    >
-      {props.children}
-    </div>,
-    portalContainer ?? document.body,
+  return (
+    <>
+      <span hidden data-composer-popup data-composer-menu />
+      {anchor && position
+        ? createPortal(
+            // An open modal (such as a sheet at z-(--z-sheet)) marks the page aria-hidden; hide with it so z-50 can't paint over.
+            <div
+              className={cn(
+                "pointer-events-auto fixed z-50 flex flex-col aria-hidden:hidden",
+                composerMenuSurfaceClassName,
+              )}
+              data-composer-drawer-layer="true"
+              style={{
+                bottom: position.bottom,
+                left: position.left,
+                maxHeight: position.maxHeight,
+                width: position.width,
+              }}
+            >
+              {props.children}
+            </div>,
+            portalContainer ?? document.body,
+          )
+        : null}
+    </>
   );
 }

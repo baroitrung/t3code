@@ -208,10 +208,18 @@ function CommandInput({
   );
 }
 
-function CommandList({ className, ...props }: React.ComponentProps<typeof AutocompleteList>) {
+function CommandList({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<typeof AutocompleteList> & { variant?: "default" | "frame" }) {
   return (
     <AutocompleteList
-      className={cn("not-empty:scroll-py-2 not-empty:p-2", className)}
+      className={cn(
+        "not-empty:scroll-py-2 not-empty:p-2",
+        variant === "frame" && "not-empty:p-1",
+        className,
+      )}
       data-slot="command-list"
       {...props}
     />
@@ -270,11 +278,16 @@ function CommandCollection({ ...props }: React.ComponentProps<typeof Autocomplet
 }
 
 // Pass active to override primitive hover/keyboard highlights when the palette tracks its own row.
+// The frame variant is for rows that sit on the composer's frame instead of a popup surface.
 function CommandItem({
   className,
   active,
+  variant = "default",
   ...props
-}: React.ComponentProps<typeof AutocompleteItem> & { active?: boolean }) {
+}: React.ComponentProps<typeof AutocompleteItem> & {
+  active?: boolean;
+  variant?: "default" | "frame";
+}) {
   return (
     <AutocompleteItem
       className={cn(
@@ -283,7 +296,11 @@ function CommandItem({
           "forced-colors:bg-[Highlight]! forced-colors:text-[HighlightText]! forced-colors:forced-color-adjust-none forced-colors:[&_*]:text-[HighlightText]! forced-colors:[&_[data-slot=kbd]]:bg-transparent!",
         active !== undefined &&
           "cursor-pointer hover:bg-transparent hover:text-inherit data-highlighted:bg-transparent data-highlighted:text-inherit data-selected:bg-transparent data-selected:text-inherit [&[data-highlighted][data-selected]]:bg-transparent [&[data-highlighted][data-selected]]:text-inherit",
-        active && "bg-accent! text-accent-foreground!",
+        active &&
+          (variant === "frame"
+            ? "bg-foreground/7! text-foreground!"
+            : "bg-accent! text-accent-foreground!"),
+        variant === "frame" && "rounded-xl px-3",
         className,
       )}
       data-active={active || undefined}

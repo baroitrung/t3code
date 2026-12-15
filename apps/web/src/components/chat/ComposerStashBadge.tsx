@@ -33,8 +33,13 @@ export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
     <ComposerBanner.Root
       density="comfortable"
       width="content"
-      data-composer-shoulder-tab
-      className="ml-auto"
+      data-composer-stash-open={props.menuOpen || undefined}
+      className={cn(
+        "group/stash-tab ml-auto h-(--chat-composer-stash-tab-height)",
+        "[[data-slot=composer-banner-column]:not(:empty)+&]:absolute [[data-slot=composer-banner-column]:not(:empty)+&]:top-0 [[data-slot=composer-banner-column]:not(:empty)+&]:right-0",
+        // Alone in the head, the tab gives its place to the open menu's header but keeps focus.
+        props.menuOpen && "[[data-slot=composer-banner-column]:empty+&]:opacity-0",
+      )}
     >
       <ComposerBanner.Row
         render={<button type="button" />}
@@ -56,7 +61,7 @@ export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
         <ComposerBanner.Icon>
           <BookmarkIcon />
         </ComposerBanner.Icon>
-        <ComposerBanner.Content>
+        <ComposerBanner.Content className="[[data-slot=composer-banner-column]:not(:empty)+[data-slot=composer-banner]_&]:hidden">
           {gt({ context: "noun, saved prompts set aside for later" })`Stash`}
         </ComposerBanner.Content>
         <ComposerBanner.Actions>{count}</ComposerBanner.Actions>

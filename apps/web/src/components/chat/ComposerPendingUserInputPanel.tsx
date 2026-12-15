@@ -1,6 +1,7 @@
 import { type RuntimeRequestId, type ScopedThreadRef } from "@t3tools/contracts";
 import { markdownProseDirection, textDirection } from "~/textDirection";
 import { useGT } from "gt-react";
+import { CheckIcon } from "lucide-react";
 import {
   memo,
   use,
@@ -15,15 +16,18 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { type PendingUserInput } from "../../session-logic";
 import type { PendingUserInputDraftAnswer } from "@t3tools/client-runtime/state/pending-user-input";
 import { derivePendingUserInputProgress } from "../../pendingUserInput";
-import { CheckboxMark } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
-import { Kbd } from "../ui/kbd";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { isEditableFocused } from "~/lib/editableFocus";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { isInSideChatPane } from "~/lib/sideChatPane";
 import { ComposerBanner } from "./ComposerBanner";
 import ChatMarkdown from "../ChatMarkdown";
+
+const MAX_STEP_BARS = 6;
+
+// Agents mark their pick in the label itself. Only the display splits it off: the answer keeps the label.
+const RECOMMENDED_SUFFIX = /\s*\(recommended\)\s*$/i;
 
 interface PendingUserInputPanelProps {
   pendingUserInputs: PendingUserInput[];
@@ -169,7 +173,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
     (onChange) => subscribeToDocumentFocus(ownerDocument, onChange),
     () => isComposerEditorElement(ownerDocument.activeElement),
   );
-  const shortcutBadgePrefix =
+  const shortcutPrefix =
     shortcutOptionCount > 0 && answerBoxFocused
       ? isMacPlatform(navigator.platform)
         ? "⌥"
@@ -245,7 +249,6 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
             : gt`Hide the question and its options`
         }
         data-pending-user-input-toggle={isCollapsed ? "collapsed" : "expanded"}
-        className="px-4 py-1.5"
       >
         <ComposerBanner.Content>
           <span
@@ -269,11 +272,16 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
             </>
           ) : null}
         </ComposerBanner.Content>
-        <ComposerBanner.Actions className="gap-0">
+        <ComposerBanner.Actions className="flex-nowrap gap-0">
+          {shortcutOptionCount > 0 ? (
+            <span className="me-2 whitespace-nowrap text-muted-foreground @max-[480px]:hidden">
+              {gt`${{
+                keys: `${shortcutPrefix}${shortcutOptionCount > 1 ? `1–${shortcutOptionCount}` : "1"}`,
+              }} to choose`}
+            </span>
+          ) : null}
           {prompt.questions.length > 1 ? (
-            <ComposerBanner.Count>
-              {questionIndex + 1}/{prompt.questions.length}
-            </ComposerBanner.Count>
+            <QuestionSteps current={questionIndex + 1} total={prompt.questions.length} />
           ) : null}
           <ComposerBanner.ToggleIcon expanded={!isCollapsed} />
           {prompt.dismissible ? (
@@ -298,18 +306,18 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
           ) : null}
         </ComposerBanner.Actions>
       </CollapsibleTrigger>
-      <CollapsiblePanel>
+      {/* Rows reach past the text on both sides, so their badges line up with it. */}
+      <CollapsiblePanel className="-mx-1 sm:-mx-1.5">
         <ComposerBanner.Scroll>
-          <ComposerBanner.Body className="ps-6 pe-4 pb-1 wrap-anywhere sm:ps-5.5">
+          <div className="min-w-0 pb-0.5 wrap-anywhere">
             <ChatMarkdown
               text={activeQuestion.question}
               cwd={cwd}
               threadRef={threadRef}
               lineBreaks
-              className={cn("pt-0.5 text-foreground/85", questionTextAlign)}
+              className={cn("px-3 pt-0.5 pb-2 font-medium text-foreground", questionTextAlign)}
             />
-            {/* Rows span the header row's width so the radios align with the question text and the shortcut column sits under the dismiss button. */}
-            <div className="-ms-2 mt-1.5 sm:-ms-1.5">
+            <div className="grid gap-px">
               {activeQuestion.options.map((option, index) => {
                 const optionValue = option.value ?? option.label;
                 const isOptimisticallySelected =
@@ -317,56 +325,65 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
                   optimisticSingleSelect.optionValue === optionValue;
                 const isSelected =
                   isOptimisticallySelected || draftSelectedOptions?.[index] === true;
-                const className = cn(
-                  questionTextAlign,
-                  "group flex w-full items-start gap-2.5 rounded-md bg-transparent py-1.5 ps-2 sm:ps-1.5 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/25",
-                  isSelected ? "text-foreground" : "text-foreground/70 hover:bg-muted/30",
-                  (disabled || isResponding) && "opacity-50 cursor-not-allowed",
-                  !disabled && !isResponding && "cursor-pointer",
-                );
-                // The h-5 slots match the label's line box, so the indicator and shortcut stay on its first line.
-                const content = (
-                  <>
-                    <span className="pointer-events-none flex h-5 shrink-0 items-center">
-                      {activeQuestion.multiSelect ? (
-                        <CheckboxMark checked={isSelected} variant="contrast" />
-                      ) : (
-                        <OptionRadio checked={isSelected} />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                      <span className="text-sm font-medium" dir={textDirection(option.label)}>
-                        {option.label}
-                      </span>
-                      {option.description && option.description !== option.label ? (
-                        <span
-                          className="text-secondary-label text-2xs"
-                          dir={textDirection(option.description)}
-                        >
-                          {option.description}
-                        </span>
-                      ) : null}
-                    </div>
-                    {index < 9 ? (
-                      <span className="flex h-5 min-w-7 shrink-0 items-center justify-end sm:min-w-6">
-                        <Kbd>{`${shortcutBadgePrefix}${index + 1}`}</Kbd>
-                      </span>
-                    ) : null}
-                  </>
-                );
+                const shortLabel = option.label.replace(RECOMMENDED_SUFFIX, "");
+                const isRecommended = shortLabel !== "" && shortLabel !== option.label;
+                const optionDisabled = disabled || isResponding;
                 // The preview sits outside the button: it can hold links, and a click on a single-select option advances.
                 return (
                   <div key={`${activeQuestion.id}:${optionValue}`}>
                     <button
                       type="button"
                       aria-pressed={isSelected}
-                      disabled={disabled || isResponding}
+                      disabled={optionDisabled}
                       onClick={() => {
                         handleOptionSelection(activeQuestion.id, optionValue);
                       }}
-                      className={className}
+                      className={cn(
+                        questionTextAlign,
+                        "flex w-full items-start gap-2.5 rounded-xl px-3 py-2 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                        isSelected && "bg-foreground/7",
+                        optionDisabled
+                          ? "cursor-not-allowed opacity-50"
+                          : "cursor-pointer hover:bg-foreground/7",
+                      )}
                     >
-                      {content}
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "flex size-5.5 shrink-0 items-center justify-center rounded-md text-xs font-medium tabular-nums",
+                          isSelected
+                            ? "bg-primary text-primary-foreground forced-colors:bg-[Highlight]"
+                            : "bg-foreground/10 text-muted-foreground",
+                        )}
+                      >
+                        {isSelected ? <CheckIcon className="size-3.5 stroke-3" /> : index + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-baseline gap-x-2 text-sm leading-5.5">
+                          <span
+                            className="min-w-0 font-medium text-foreground"
+                            dir={textDirection(shortLabel)}
+                          >
+                            {shortLabel}
+                          </span>
+                          {isRecommended ? (
+                            <span className="text-muted-foreground text-xs">
+                              {gt({
+                                context:
+                                  "muted tag after the answer option that the agent suggests",
+                              })`Recommended`}
+                            </span>
+                          ) : null}
+                        </span>
+                        {option.description && option.description !== option.label ? (
+                          <span
+                            className="block text-pretty text-muted-foreground text-xs/4.5"
+                            dir={textDirection(option.description)}
+                          >
+                            {option.description}
+                          </span>
+                        ) : null}
+                      </span>
                     </button>
                     {option.preview ? (
                       <ChatMarkdown
@@ -374,34 +391,44 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
                         cwd={cwd}
                         threadRef={threadRef}
                         lineBreaks
-                        className="ps-9 pe-2 pb-1.5 text-xs text-foreground/70 sm:ps-8"
+                        className="ps-11 pe-3 pb-1.5 text-xs text-foreground/70"
                       />
                     ) : null}
                   </div>
                 );
               })}
             </div>
-          </ComposerBanner.Body>
+          </div>
         </ComposerBanner.Scroll>
       </CollapsiblePanel>
     </Collapsible>
   );
 });
 
-// Drawn with ui/radio-group's look instead of using its Radio: Radio only checks inside a
-// RadioGroup, whose arrow keys select options and would trip the single-select auto-advance.
-function OptionRadio({ checked }: { checked: boolean }) {
+function QuestionSteps({ current, total }: { current: number; total: number }) {
+  const gt = useGT();
+  if (total > MAX_STEP_BARS) {
+    return (
+      <ComposerBanner.Count>
+        {current}/{total}
+      </ComposerBanner.Count>
+    );
+  }
   return (
     <span
-      aria-hidden
-      className={cn(
-        "relative inline-flex size-4.5 shrink-0 items-center justify-center rounded-full border border-foreground/55 bg-background not-dark:bg-clip-padding sm:size-4 dark:bg-input/32",
-        checked ? "shadow-none" : "shadow-xs/5",
-      )}
+      role="img"
+      aria-label={gt`Question ${{ current }} of ${{ total }}`}
+      className="flex gap-1"
     >
-      {checked ? (
-        <span className="-inset-px absolute flex items-center justify-center rounded-full bg-primary before:size-2 before:rounded-full before:bg-primary-foreground sm:before:size-1.5 forced-colors:bg-[Highlight]" />
-      ) : null}
+      {Array.from({ length: total }, (_, index) => (
+        <span
+          key={index}
+          className={cn(
+            "h-0.75 w-3.5 rounded-full",
+            index < current ? "bg-foreground" : "bg-foreground/15",
+          )}
+        />
+      ))}
     </span>
   );
 }

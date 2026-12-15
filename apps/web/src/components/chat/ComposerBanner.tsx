@@ -35,9 +35,14 @@ const variantColors: Record<ComposerBannerVariant, string> = {
     "[--chat-composer-attached-outline:color-mix(in_srgb,var(--warning)_28%,transparent)] [--chat-composer-attached-tint:color-mix(in_srgb,var(--warning)_8%,transparent)]",
 };
 
+const attachedIconColors: Partial<Record<ComposerBannerVariant, string>> = {
+  error: "[--composer-banner-icon-color:var(--error)]",
+  warning: "[--composer-banner-icon-color:var(--warning)]",
+};
+
 /**
- * An attached surface tucks its bottom under the card below it. A detached one is a whole card
- * of its own, for a notice that sits apart from the composer.
+ * An attached surface paints nothing: it sits on the composer's frame, or on the menu layer that
+ * continues it. A detached one is a whole card of its own, for a notice apart from the composer.
  */
 function Surface({
   variant = "default",
@@ -51,21 +56,21 @@ function Surface({
   return (
     <div
       data-composer-banner-surface={detached ? "detached" : "attached"}
+      data-composer-popup={detached ? undefined : ""}
       data-variant={variant}
       className={cn(
-        surfaceColors,
-        "relative isolate border-0 bg-transparent shadow-none [--chat-composer-attached-tint:transparent]",
-        variantColors[variant],
+        "relative",
         detached
-          ? "[--chat-composer-attachment-overlap:0px] before:rounded-2xl"
-          : // Bleed the mask 1px past the seam to cover Chromium's fractional-pixel backdrop loss.
-            "[--chat-composer-attachment-overlap:calc(1rem+1px)] before:rounded-t-2xl before:mask-t-from-transparent before:mask-t-from-4 before:mask-t-to-black before:mask-t-to-4",
-        "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:border before:border-(--chat-composer-attached-outline)",
-        "before:bg-(--chat-composer-attached-surface)/(--glass-opacity) before:bg-linear-to-b before:from-(--chat-composer-attached-tint) before:to-(--chat-composer-attached-tint) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation)",
-        "before:shadow-composer dark:before:shadow-composer-dark",
-        !detached &&
-          "dark:supports-[(backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px))]:before:bg-composer-seam-above",
-        "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-attached-surface)",
+          ? [
+              surfaceColors,
+              "isolate [--chat-composer-attached-tint:transparent]",
+              variantColors[variant],
+              "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-2xl before:border before:border-(--chat-composer-attached-outline)",
+              "before:bg-(--chat-composer-attached-surface)/(--glass-opacity) before:bg-linear-to-b before:from-(--chat-composer-attached-tint) before:to-(--chat-composer-attached-tint) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation)",
+              "before:shadow-composer dark:before:shadow-composer-dark",
+              "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-attached-surface)",
+            ]
+          : attachedIconColors[variant],
         className,
       )}
       {...props}
@@ -78,10 +83,8 @@ function Attachment({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="composer-banner-attachment"
       className={cn(
-        "mx-auto -mb-[calc(1rem+1px)] w-[calc(100%-2*var(--chat-composer-drawer-inset))]",
-        // Only the banner touching the composer gets the dark seam shade; stacked ones would band.
-        "[&:has(+[data-slot=composer-banner-attachment])]:[--chat-composer-attached-seam:transparent]",
-        "[&+[data-slot=composer-banner-attachment]_[data-composer-banner-surface=attached]]:before:rounded-none [&+[data-slot=composer-banner-attachment]_[data-composer-banner-surface=attached]]:before:border-t-0 [&+[data-slot=composer-banner-attachment]_[data-composer-banner-surface=attached]]:[--composer-banner-corner-top:var(--control-radius)]",
+        "relative w-full",
+        "[[data-slot=composer-banner-attachment]+&]:before:pointer-events-none [[data-slot=composer-banner-attachment]+&]:before:absolute [[data-slot=composer-banner-attachment]+&]:before:inset-x-4 [[data-slot=composer-banner-attachment]+&]:before:top-0 [[data-slot=composer-banner-attachment]+&]:before:h-px [[data-slot=composer-banner-attachment]+&]:before:bg-foreground/9",
         className,
       )}
       {...props}
@@ -89,24 +92,19 @@ function Attachment({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
+/** The frame's head, above the card. */
 function Dock({ className, ...props }: ComponentProps<"div">) {
-  return (
-    <Attachment
-      className={cn(
-        "flex items-end gap-1 not-has-data-[composer-banner-surface=attached]:hidden",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <div className={cn("relative flex", className)} {...props} />;
 }
 
 function Column({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
+      data-slot="composer-banner-column"
       className={cn(
         "flex min-w-0 flex-1 flex-col empty:hidden",
-        "[&>[data-slot=composer-banner-attachment]]:w-full [&>[data-slot=composer-banner-attachment]:last-child]:mb-0",
+        // A stash tab shares the first row, at its right end.
+        "[&:has(+*)>:first-child]:[--composer-banner-row-reserve:--spacing(13)]",
         className,
       )}
       {...props}
@@ -119,6 +117,7 @@ function Root({
   density = "default",
   variant = "default",
   width = "fill",
+  detached = false,
   ...props
 }: ComponentProps<typeof Surface> & {
   density?: "default" | "comfortable" | "spacious";
@@ -127,25 +126,28 @@ function Root({
   return (
     <Surface
       className={cn(
-        "min-w-0 px-1 py-(--composer-banner-padding-block) after:block after:h-(--chat-composer-attachment-overlap) text-xs/4 [--composer-banner-corner-top:var(--radius-xl)] [--composer-banner-icon-column:--spacing(7)] [--composer-banner-padding-block:--spacing(1)] sm:[--composer-banner-icon-column:--spacing(6)]",
+        "min-w-0 py-(--composer-banner-padding-block) text-xs/4 [--composer-banner-icon-column:--spacing(7)] [--composer-banner-padding-block:--spacing(1)] sm:[--composer-banner-icon-column:--spacing(6)]",
+        // Attached rows start where the text in the input below them starts.
+        detached ? "px-1" : "px-2.5",
         density === "comfortable" && "[--composer-banner-padding-block:--spacing(1.25)]",
         density === "spacious" && "px-3 [--composer-banner-padding-block:--spacing(3)]",
         width === "content" ? "w-fit max-w-full flex-none" : "@container",
         // A corner button nests inside the banner's radius only when the padding
         // is tight; spacious padding already leaves the default radius concentric.
-        // Joined cards have a square top, and only detached cards round the bottom.
-        density !== "spacious" && [
-          "[&>[data-composer-banner-row]:first-child>[data-slot=composer-banner-actions]>[data-slot=button]:last-child]:rounded-se-(--composer-banner-corner-top)",
-          "[&>[data-composer-banner-row]:first-child>[data-slot=composer-banner-actions]>:last-child>[data-slot=button]:last-of-type]:rounded-se-(--composer-banner-corner-top)",
-          "[&>:first-child>[data-composer-banner-row]:first-child>[data-slot=composer-banner-actions]>[data-slot=button]:last-child]:rounded-se-(--composer-banner-corner-top)",
-          "data-[composer-banner-surface=detached]:[&>[data-composer-banner-row]:only-child>[data-slot=composer-banner-actions]>[data-slot=button]:last-child]:rounded-ee-xl",
-          "data-[composer-banner-surface=detached]:[&>[data-composer-banner-row]:only-child>[data-slot=composer-banner-actions]>:last-child>[data-slot=button]:last-of-type]:rounded-ee-xl",
-        ],
+        detached &&
+          density !== "spacious" && [
+            "[&>[data-composer-banner-row]:first-child>[data-slot=composer-banner-actions]>[data-slot=button]:last-child]:rounded-se-xl",
+            "[&>[data-composer-banner-row]:first-child>[data-slot=composer-banner-actions]>:last-child>[data-slot=button]:last-of-type]:rounded-se-xl",
+            "[&>:first-child>[data-composer-banner-row]:first-child>[data-slot=composer-banner-actions]>[data-slot=button]:last-child]:rounded-se-xl",
+            "[&>[data-composer-banner-row]:only-child>[data-slot=composer-banner-actions]>[data-slot=button]:last-child]:rounded-ee-xl",
+            "[&>[data-composer-banner-row]:only-child>[data-slot=composer-banner-actions]>:last-child>[data-slot=button]:last-of-type]:rounded-ee-xl",
+          ],
         className,
       )}
       data-slot="composer-banner"
       data-composer-banner-width={width}
       variant={variant}
+      detached={detached}
       {...props}
     />
   );
@@ -161,7 +163,7 @@ function Row({
 }) {
   const rowProps = {
     className: cn(
-      "group/banner-row grid min-h-(--composer-banner-icon-column) w-full min-w-0 grid-cols-[var(--composer-banner-icon-column)_minmax(0,1fr)_auto] items-center gap-x-1 text-start",
+      "group/banner-row grid min-h-(--composer-banner-icon-column) w-full max-w-[calc(100%-var(--composer-banner-row-reserve,0px))] min-w-0 grid-cols-[var(--composer-banner-icon-column)_minmax(0,1fr)_auto] items-center gap-x-1 text-start",
       "not-has-[>[data-slot=composer-banner-actions]]:grid-cols-[var(--composer-banner-icon-column)_minmax(0,1fr)]",
       "[&:is(button)]:cursor-pointer [&:is(button)]:rounded-xl [&:is(button)]:hover:bg-foreground/5 [&:is(button)]:focus-visible:outline-2 [&:is(button)]:focus-visible:-outline-offset-2 [&:is(button)]:focus-visible:outline-ring",
       layout === "wrap-actions" &&
@@ -185,7 +187,7 @@ function Icon({ className, ...props }: ComponentProps<"span">) {
       aria-hidden
       data-slot="composer-banner-icon"
       className={cn(
-        "col-start-1 row-start-1 flex w-(--composer-banner-icon-column) min-w-0 flex-none items-center justify-center text-muted-foreground [&>svg]:size-3",
+        "col-start-1 row-start-1 flex w-(--composer-banner-icon-column) min-w-0 flex-none items-center justify-center text-(--composer-banner-icon-color,var(--muted-foreground)) [&>svg]:size-3",
         "group-data-[composer-banner-layout=approval]/banner-row:pt-0.5 group-data-[composer-banner-layout=approval]/banner-row:text-warning group-data-[composer-banner-layout=approval]/banner-row:[&>svg]:size-4",
         className,
       )}
@@ -242,7 +244,12 @@ function Children({ className, render, ...props }: useRender.ComponentProps<"div
     defaultTagName: "div",
     render,
     props: mergeProps<"div">(
-      { className: cn("grid gap-px [&_[data-composer-banner-row]]:min-h-5", className) },
+      {
+        className: cn(
+          "grid gap-px [--composer-banner-row-reserve:0px] [&_[data-composer-banner-row]]:min-h-5",
+          className,
+        ),
+      },
       props,
     ),
   });
