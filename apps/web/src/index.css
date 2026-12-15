@@ -2010,10 +2010,41 @@ body {
     z-index: -1;
     pointer-events: none;
     background: var(--foreground);
-    opacity: 0.6;
+    opacity: var(--ascii-dither-opacity, 60%);
     /* The mask is encoded asynchronously; without a fallback the layer flashes solid. */
     mask: var(--ascii-dither-mask, linear-gradient(transparent, transparent)) 0 0 / 100% 100%
       no-repeat;
+  }
+
+  /* Follows the composer lane, which moves aside for the thread details card. */
+  html.window-glass[data-pixel-glow]
+    :is([data-slot="sidebar-inset"], [data-thread-popout])
+    > [data-chat-workspace]
+    > [data-chat-column]
+    [data-chat-canvas]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--pixel-glow-opacity, 70%);
+    background-image: var(--pixel-glow-image, none);
+    background-position: left
+      calc(50% + (var(--chat-lane-inset-start, 0px) - var(--chat-lane-inset-end, 0px)) / 2) bottom
+      -11.5rem;
+    background-size: var(--pixel-glow-size, auto);
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+  }
+
+  /* In shorter windows a new thread's composer stays at the bottom. */
+  @media not (max-height: 34rem) {
+    html.window-glass[data-pixel-glow]
+      :is([data-slot="sidebar-inset"], [data-thread-popout])
+      > [data-chat-workspace]
+      > [data-chat-column]
+      [data-chat-canvas][data-composer-centered]::before {
+      background-position-y: 50%;
+    }
   }
 
   /* Keep the pattern out from behind terminal and code text. */

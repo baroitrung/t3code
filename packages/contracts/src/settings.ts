@@ -179,6 +179,14 @@ const GlassTint = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 }
 export const MAX_GLASS_BLUR = 48;
 const GlassBlur = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: MAX_GLASS_BLUR }));
 
+/** Which dither draws the glow behind the composer. */
+export const WindowPixelGlow = Schema.Literals(["off", "bayer", "grain", "spectrum"]);
+export type WindowPixelGlow = typeof WindowPixelGlow.Type;
+export const MIN_WINDOW_PATTERN_OPACITY = 10;
+const WindowPatternOpacity = Schema.Int.check(
+  Schema.isBetween({ minimum: MIN_WINDOW_PATTERN_OPACITY, maximum: 100 }),
+);
+
 export const MIN_GLASS_OPACITY = 40;
 export const MAX_GLASS_OPACITY = 100;
 export const GlassOpacity = Schema.Int.check(
@@ -542,6 +550,11 @@ export const ClientSettingsSchema = Schema.Struct({
   sidePanelTint: Schema.NullOr(GlassTint).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
   glassBlur: GlassBlur.pipe(Schema.withDecodingDefault(Effect.succeed(16))),
   windowAsciiDither: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  windowAsciiDitherOpacity: WindowPatternOpacity.pipe(
+    Schema.withDecodingDefault(Effect.succeed(60)),
+  ),
+  windowPixelGlow: WindowPixelGlow.pipe(Schema.withDecodingDefault(Effect.succeed("off" as const))),
+  windowPixelGlowOpacity: WindowPatternOpacity.pipe(Schema.withDecodingDefault(Effect.succeed(70))),
   glassOpacity: GlassOpacity.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_GLASS_OPACITY)),
   ),

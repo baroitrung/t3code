@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import { EyeIcon } from "lucide-react";
 import {
@@ -6,6 +7,8 @@ import {
   MAX_GLASS_BLUR,
   MIN_GLASS_OPACITY,
   MAX_GLASS_OPACITY,
+  MIN_WINDOW_PATTERN_OPACITY,
+  WindowPixelGlow,
   type WindowMaterial,
   resolveWindowMaterial,
 } from "@t3tools/contracts/settings";
@@ -18,6 +21,8 @@ import { SettingResetButton, SettingsRow, SettingsSection } from "./settingsLayo
 import { useSearchableSetting } from "./settingsSearch";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 
+const isWindowPixelGlow = Schema.is(WindowPixelGlow);
+
 type SliderKey = keyof typeof controls;
 
 const controls = {
@@ -26,9 +31,23 @@ const controls = {
   sidePanelTint: { id: "side-panel-tint", min: 0, max: 100 },
   glassOpacity: { id: "glass-opacity", min: MIN_GLASS_OPACITY, max: MAX_GLASS_OPACITY },
   glassBlur: { id: "glass-blur", min: 0, max: MAX_GLASS_BLUR },
+  windowAsciiDitherOpacity: {
+    id: "ascii-dither-opacity",
+    min: MIN_WINDOW_PATTERN_OPACITY,
+    max: 100,
+  },
+  windowPixelGlowOpacity: { id: "pixel-glow-opacity", min: MIN_WINDOW_PATTERN_OPACITY, max: 100 },
 } as const;
 
-function GlassSlider({ field, description }: { field: SliderKey; description?: string }) {
+function GlassSlider({
+  field,
+  description,
+  disabled = false,
+}: {
+  field: SliderKey;
+  description?: string;
+  disabled?: boolean;
+}) {
   const gt = useGT();
   const { id, min, max } = controls[field];
   const setting = useSearchableSetting()(`setting-${id}`);
@@ -68,7 +87,7 @@ function GlassSlider({ field, description }: { field: SliderKey; description?: s
             aria-valuetext={display}
             className="settings-slider min-w-0 flex-1"
             type="range"
-            disabled={material === "off" && field !== "glassOpacity"}
+            disabled={disabled || (material === "off" && field !== "glassOpacity")}
             min={min}
             max={max}
             step={1}
@@ -116,10 +135,62 @@ function AsciiDitherSetting() {
   );
 }
 
+function PixelGlowSetting() {
+  const gt = useGT();
+  const setting = useSearchableSetting()("setting-pixel-glow");
+  const material = useScopedSettings((settings) => settings.windowMaterial);
+  const look = useScopedSettings((settings) => settings.windowPixelGlow);
+  const update = useUpdateScopedSettings();
+  const labels: Record<WindowPixelGlow, string> = {
+    off: gt`Off`,
+    bayer: gt({ context: "dither pattern name" })`Bayer`,
+    grain: gt({ context: "dither pattern name, like film grain" })`Grain`,
+    spectrum: gt({ context: "dither pattern name, shifts through several hues" })`Spectrum`,
+  };
+  return (
+    <SettingsRow
+      {...setting}
+      description={gt`Adds a still, pixelated glow behind the composer in your theme’s color.`}
+      resetAction={
+        look !== DEFAULT_CLIENT_SETTINGS.windowPixelGlow ? (
+          <SettingResetButton
+            ariaLabel={gt`Reset ${{ name: setting.title }} to default`}
+            onClick={() => update({ windowPixelGlow: DEFAULT_CLIENT_SETTINGS.windowPixelGlow })}
+          />
+        ) : null
+      }
+      control={
+        <div className="w-full sm:w-52">
+          <Select
+            value={look}
+            disabled={material === "off"}
+            onValueChange={(value) => {
+              if (isWindowPixelGlow(value)) update({ windowPixelGlow: value });
+            }}
+          >
+            <SelectTrigger size="sm" aria-label={setting.title}>
+              <SelectValue>{labels[look]}</SelectValue>
+            </SelectTrigger>
+            <SelectPopup align="end" alignItemWithTrigger={false}>
+              {Object.entries(labels).map(([key, label]) => (
+                <SelectItem key={key} value={key}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        </div>
+      }
+    />
+  );
+}
+
 export function WindowGlassSettings() {
   const gt = useGT();
   const setting = useSearchableSetting()("setting-window-material");
   const material = useScopedSettings((settings) => settings.windowMaterial);
+  const asciiDither = useScopedSettings((settings) => settings.windowAsciiDither);
+  const pixelGlow = useScopedSettings((settings) => settings.windowPixelGlow);
   const update = useUpdateScopedSettings();
   const reduced = useMediaQuery("(prefers-reduced-transparency: reduce)");
   const mac = isMacPlatform(navigator.platform);
@@ -216,6 +287,9 @@ export function WindowGlassSettings() {
         description={gt`Blurs content behind menus, dialogs, and the composer.`}
       />
       <AsciiDitherSetting />
+      <GlassSlider field="windowAsciiDitherOpacity" disabled={!asciiDither} />
+      <PixelGlowSetting />
+      <GlassSlider field="windowPixelGlowOpacity" disabled={pixelGlow === "off"} />
     </SettingsSection>
   );
 }

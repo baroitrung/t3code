@@ -556,7 +556,10 @@ export function useSettingsRestore(onRestored?: () => void) {
       settings.sidePanelTint !== DEFAULT_UNIFIED_SETTINGS.sidePanelTint ||
       settings.windowMaterial !== DEFAULT_UNIFIED_SETTINGS.windowMaterial ||
       settings.glassBlur !== DEFAULT_UNIFIED_SETTINGS.glassBlur ||
-      settings.windowAsciiDither !== DEFAULT_UNIFIED_SETTINGS.windowAsciiDither)
+      settings.windowAsciiDither !== DEFAULT_UNIFIED_SETTINGS.windowAsciiDither ||
+      settings.windowAsciiDitherOpacity !== DEFAULT_UNIFIED_SETTINGS.windowAsciiDitherOpacity ||
+      settings.windowPixelGlow !== DEFAULT_UNIFIED_SETTINGS.windowPixelGlow ||
+      settings.windowPixelGlowOpacity !== DEFAULT_UNIFIED_SETTINGS.windowPixelGlowOpacity)
       ? [gt`Window glass`]
       : []),
     ...(settings.glassOpacity !== DEFAULT_UNIFIED_SETTINGS.glassOpacity ? [gt`Glass opacity`] : []),
@@ -809,6 +812,9 @@ export function useSettingsRestore(onRestored?: () => void) {
             sidePanelTint: DEFAULT_UNIFIED_SETTINGS.sidePanelTint,
             glassBlur: DEFAULT_UNIFIED_SETTINGS.glassBlur,
             windowAsciiDither: DEFAULT_UNIFIED_SETTINGS.windowAsciiDither,
+            windowAsciiDitherOpacity: DEFAULT_UNIFIED_SETTINGS.windowAsciiDitherOpacity,
+            windowPixelGlow: DEFAULT_UNIFIED_SETTINGS.windowPixelGlow,
+            windowPixelGlowOpacity: DEFAULT_UNIFIED_SETTINGS.windowPixelGlowOpacity,
           }
         : {}),
       glassOpacity: DEFAULT_UNIFIED_SETTINGS.glassOpacity,

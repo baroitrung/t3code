@@ -11,6 +11,7 @@ import { getMessages, msg, onLocaleChange } from "gt-react";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
 import { syncAsciiDither } from "./lib/asciiDither";
+import { syncPixelGlow } from "./lib/pixelGlow";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
 import { startElectronBrowserHost } from "./browser/ElectronBrowserHost";
 import { startBrowserProfileReporting } from "./browser/BrowserProfileReporter";
@@ -115,7 +116,14 @@ function startClientAppearance(): void {
       if (previous?.sidebarTint !== settings.sidebarTint) {
         root.style.setProperty("--sidebar-tint", `${settings.sidebarTint}%`);
       }
+      if (previous?.windowAsciiDitherOpacity !== settings.windowAsciiDitherOpacity) {
+        root.style.setProperty("--ascii-dither-opacity", `${settings.windowAsciiDitherOpacity}%`);
+      }
+      if (previous?.windowPixelGlowOpacity !== settings.windowPixelGlowOpacity) {
+        root.style.setProperty("--pixel-glow-opacity", `${settings.windowPixelGlowOpacity}%`);
+      }
       syncAsciiDither(windowGlass && settings.windowAsciiDither);
+      syncPixelGlow(windowGlass ? settings.windowPixelGlow : "off");
     }
     if (
       previous?.glassOpacity !== settings.glassOpacity ||

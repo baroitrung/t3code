@@ -445,6 +445,30 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("glass background pattern texture characters")],
   },
   {
+    id: "setting-ascii-dither-opacity",
+    title: msg("ASCII dither opacity"),
+    to: "/settings/appearance",
+    desktopOnly: true,
+    windowGlassOnly: true,
+    searchTerms: [msg("glass background pattern texture characters")],
+  },
+  {
+    id: "setting-pixel-glow",
+    title: msg("Pixel glow"),
+    to: "/settings/appearance",
+    desktopOnly: true,
+    windowGlassOnly: true,
+    searchTerms: [msg("glass background pattern texture color composer bayer grain spectrum")],
+  },
+  {
+    id: "setting-pixel-glow-opacity",
+    title: msg("Pixel glow opacity"),
+    to: "/settings/appearance",
+    desktopOnly: true,
+    windowGlassOnly: true,
+    searchTerms: [msg("glass background pattern texture color composer bayer grain spectrum")],
+  },
+  {
     // Prefixed because the slider control already owns the `glass-opacity` id.
     id: "setting-glass-opacity",
     title: msg("Glass opacity"),
