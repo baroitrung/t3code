@@ -18,11 +18,14 @@ function Shell({
         "[html[data-theme-id]_&]:[--chat-composer-glass-surface:var(--app-theme-surface-raised)] [html[data-theme-id]_&]:[--chat-composer-outline:var(--app-theme-toolbar-border)]",
         "dark:[html[data-theme-id]:not([data-theme-id=t3-chat])_&]:[--chat-composer-highlight:color-mix(in_srgb,var(--app-theme-input)_12%,transparent)] dark:[html[data-theme-id]:not([data-theme-id=t3-chat])_&]:[--chat-composer-outline:color-mix(in_srgb,var(--app-theme-input)_30%,var(--background))]",
         "dark:[html[data-theme-id=t3-chat]_&]:[--chat-composer-highlight:color-mix(in_srgb,#432d48_12%,transparent)] dark:[html[data-theme-id=t3-chat]_&]:[--chat-composer-outline:#241e28]",
-        "before:pointer-events-none before:absolute before:inset-0 before:z-0 before:rounded-2xl before:bg-(--chat-composer-glass-surface)/(--glass-opacity) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation)",
-        "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-glass-surface)",
-        "has-data-[composer-banner-surface=attached]:before:hidden",
-        // With a context row below, the card paints its own glass (see Host) so the row stays bare.
-        "data-context-row:before:hidden",
+        "before:pointer-events-none before:absolute before:inset-0 before:z-0 before:rounded-2xl before:bg-(--chat-composer-shell-surface)/(--glass-opacity) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation) [--chat-composer-shell-surface:var(--chat-composer-glass-surface)]",
+        "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-shell-surface)",
+        "not-data-context-row:has-data-[composer-banner-surface=attached]:before:hidden",
+        // With a context row, the shell is a frame one tone apart from the card, and the row sits in its foot.
+        "data-context-row:p-1 data-context-row:before:rounded-3xl data-context-row:[--chat-composer-shell-surface:color-mix(in_oklab,var(--chat-composer-glass-surface),var(--foreground)_12%)]",
+        "data-context-row:before:border data-context-row:before:border-(--chat-composer-frame-outline)",
+        // Tone alone separates the layers; lines appear only when Appearance Contrast is raised.
+        "[--chat-composer-frame-outline:color-mix(in_srgb,transparent,var(--foreground)_var(--appearance-contrast-border-boost))]",
         className,
       )}
       {...props}
@@ -31,7 +34,7 @@ function Shell({
 }
 
 const outlineClasses =
-  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--chat-composer-contrast-outline) dark:after:inset-shadow-2xs dark:after:inset-shadow-(color:--chat-composer-highlight)";
+  "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-(--chat-composer-contrast-outline) dark:after:inset-shadow-2xs dark:after:inset-shadow-(color:--chat-composer-highlight) group-data-context-row/composer-surface:after:border-(--chat-composer-frame-outline) dark:group-data-context-row/composer-surface:after:inset-shadow-none";
 
 function Host({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -39,7 +42,7 @@ function Host({ className, ...props }: ComponentProps<"div">) {
       data-slot="composer-host"
       className={cn(
         "relative z-10 w-full rounded-2xl shadow-composer after:z-1 dark:shadow-none",
-        "group-data-context-row/composer-surface:before:pointer-events-none group-data-context-row/composer-surface:before:absolute group-data-context-row/composer-surface:before:inset-0 group-data-context-row/composer-surface:before:-z-1 group-data-context-row/composer-surface:before:rounded-2xl group-data-context-row/composer-surface:before:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-data-context-row/composer-surface:before:backdrop-blur-(--glass-blur) group-data-context-row/composer-surface:before:backdrop-saturate-(--glass-saturation)",
+        "group-data-context-row/composer-surface:before:pointer-events-none group-data-context-row/composer-surface:before:absolute group-data-context-row/composer-surface:before:inset-0 group-data-context-row/composer-surface:before:-z-1 group-data-context-row/composer-surface:before:rounded-2xl group-data-context-row/composer-surface:before:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-data-context-row/composer-surface:shadow-none",
         outlineClasses,
         "group-has-data-[composer-banner-surface=attached]/composer-surface:shadow-none group-has-data-[composer-banner-surface=attached]/composer-surface:before:hidden group-has-data-[composer-banner-surface=attached]/composer-surface:after:hidden",
         className,
@@ -56,23 +59,20 @@ export function composerMainSurfaceClassName(className?: string) {
     "after:z-20 after:hidden group-has-data-[composer-banner-surface=attached]/composer-surface:after:block",
     "group-has-data-[composer-banner-surface=attached]/composer-surface:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-has-data-[composer-banner-surface=attached]/composer-surface:backdrop-blur-(--glass-blur) group-has-data-[composer-banner-surface=attached]/composer-surface:backdrop-saturate-(--glass-saturation)",
     "group-has-data-[composer-banner-surface=attached]/composer-surface:shadow-composer dark:group-has-data-[composer-banner-surface=attached]/composer-surface:shadow-none",
+    "group-data-context-row/composer-surface:shadow-none!",
     "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:group-has-data-[composer-banner-surface=attached]/composer-surface:bg-(--chat-composer-glass-surface)",
     "group-has-data-[composer-banner-surface=attached]/composer-surface:**:data-[chat-composer-mobile-collapsed=true]:min-h-[calc(1rem+1px)]",
     className,
   );
 }
 
-/** A drawer tucked under the card (environment, worktree, branch), one tone apart from it; its glass hides the timeline scrolling behind it. */
+/** The row in the frame's foot, under the card (environment, worktree, branch). */
 function ContextStrip({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="composer-context-strip"
       className={cn(
-        "group/composer-context relative isolate -mt-4 flex w-full items-center gap-2 overflow-x-clip px-2 pt-5 pb-1 text-muted-foreground",
-        // The card is translucent, so the drawer is masked to show only below it and beside its rounded bottom corners.
-        "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-b-2xl before:border before:border-t-0 before:border-(--chat-composer-contrast-outline) before:[mask:linear-gradient(#000_0_0)_0_calc(1rem-1px)/100%_100%_no-repeat,radial-gradient(circle_at_100%_0,transparent_calc(1rem-0.5px),#000_1rem)_0_0/1rem_1rem_no-repeat,radial-gradient(circle_at_0_0,transparent_calc(1rem-0.5px),#000_1rem)_100%_0/1rem_1rem_no-repeat]",
-        "[--chat-composer-drawer-surface:color-mix(in_oklab,var(--chat-composer-glass-surface),var(--foreground)_5%)] before:bg-(--chat-composer-drawer-surface)/(--glass-opacity) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation)",
-        "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-drawer-surface)",
+        "group/composer-context relative flex w-full items-center gap-2 overflow-x-clip px-2 pt-1.5 text-muted-foreground",
         className,
       )}
       {...props}
