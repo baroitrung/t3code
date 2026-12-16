@@ -83,6 +83,12 @@ export interface DesktopSshEnvironmentLayerOptions {
   readonly resolveLauncherId?: Effect.Effect<string | null>;
 }
 
+// This fork desktop release has no CLI archives of its own, so its SSH hosts run
+// the upstream release it is based on.
+const PINNED_SSH_CLI_VERSIONS: ReadonlyMap<string, string> = new Map([
+  ["0.1.17-baroi.1", "0.1.16"],
+]);
+
 export const resolveDesktopSshCliRunner = (
   environment: DesktopEnvironment.DesktopEnvironment["Service"],
   env: NodeJS.ProcessEnv,
@@ -96,7 +102,7 @@ export const resolveDesktopSshCliRunner = (
   }
   const releaseBaseUrl = env[CLI_RELEASE_BASE_URL_ENV]?.trim() || undefined;
   return {
-    archiveVersion: environment.appVersion,
+    archiveVersion: PINNED_SSH_CLI_VERSIONS.get(environment.appVersion) ?? environment.appVersion,
     ...(releaseBaseUrl === undefined ? {} : { releaseBaseUrl }),
   };
 };
