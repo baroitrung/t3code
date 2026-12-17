@@ -34,7 +34,13 @@ export function supportsWindowGlass(platform: string): boolean {
   );
 }
 
+const NON_ASCII = /[^\x00-\x7f]/;
+
 export function normalizeSearchText(value: string): string {
+  // ASCII is unchanged by NFKD, mark removal, and the final-sigma fold.
+  if (!NON_ASCII.test(value)) {
+    return value.toLowerCase().replace(/\s+/g, " ").trim();
+  }
   return value
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
