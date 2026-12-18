@@ -66,7 +66,7 @@ function Surface({
               "isolate [--chat-composer-attached-tint:transparent]",
               variantColors[variant],
               "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-2xl before:border before:border-(--chat-composer-attached-outline)",
-              "before:bg-(--chat-composer-attached-surface)/(--glass-opacity) before:bg-linear-to-b before:from-(--chat-composer-attached-tint) before:to-(--chat-composer-attached-tint) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation)",
+              "before:bg-(--chat-composer-attached-surface)/(--glass-opacity) before:bg-linear-to-b before:from-(--chat-composer-attached-tint) before:to-(--chat-composer-attached-tint) before:glass-backdrop",
               "before:shadow-composer dark:before:shadow-composer-dark",
               "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-attached-surface)",
             ]

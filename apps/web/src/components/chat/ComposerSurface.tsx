@@ -16,7 +16,7 @@ const surfaceVars = cn(
 );
 
 const shellFill =
-  "before:pointer-events-none before:absolute before:bg-(--chat-composer-shell-surface)/(--glass-opacity) before:backdrop-blur-(--glass-blur) before:backdrop-saturate-(--glass-saturation) not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-shell-surface)";
+  "before:pointer-events-none before:absolute before:bg-(--chat-composer-shell-surface)/(--glass-opacity) before:glass-backdrop not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:before:bg-(--chat-composer-shell-surface)";
 
 /**
  * A context row, an attached banner or an open menu turns the shell into a frame one tone apart
@@ -35,7 +35,7 @@ function Shell({
         "@container/composer-surface group/composer-surface relative isolate mx-auto w-full max-w-(--chat-content-max-width)",
         surfaceVars,
         shellFill,
-        "[--chat-composer-frame-outset:0px] [--chat-composer-frame-covered:0px] [--chat-composer-stash-tab-height:--spacing(9.5)] sm:[--chat-composer-stash-tab-height:--spacing(8.5)]",
+        "[--chat-composer-drawer-inset:1.375rem] [--chat-composer-frame-outset:0px] [--chat-composer-frame-covered:0px] [--chat-composer-stash-tab-height:--spacing(9.5)] sm:[--chat-composer-stash-tab-height:--spacing(8.5)]",
         "before:inset-[calc(-1*var(--chat-composer-frame-outset))] before:top-[calc(var(--chat-composer-frame-covered)-var(--chat-composer-frame-outset))] before:z-0 before:rounded-2xl [--chat-composer-shell-surface:var(--chat-composer-glass-surface)]",
         "data-context-row:p-(--chat-composer-frame-gap) not-data-context-row:has-data-composer-popup:[--chat-composer-frame-outset:var(--chat-composer-frame-gap)]",
         "data-context-row:before:rounded-(--chat-composer-frame-radius) data-context-row:before:border data-context-row:before:border-(--chat-composer-frame-outline) data-context-row:[--chat-composer-shell-surface:var(--chat-composer-frame-surface)]",
@@ -86,6 +86,10 @@ export function composerMainSurfaceClassName(className?: string) {
     outlineClasses,
     "after:z-20 after:hidden after:border-(--chat-composer-frame-outline)",
     "group-has-data-[composer-banner-surface=attached]/composer-surface:bg-(--chat-composer-glass-surface)/(--glass-opacity) group-has-data-[composer-banner-surface=attached]/composer-surface:after:block",
+    "group-has-data-[composer-banner-surface=attached]/composer-surface:glass-backdrop",
+    "group-has-data-[composer-banner-surface=attached]/composer-surface:shadow-composer dark:group-has-data-[composer-banner-surface=attached]/composer-surface:shadow-none",
+    "not-supports-[((backdrop-filter:blur(1px))_or_(-webkit-backdrop-filter:blur(1px)))]:group-has-data-[composer-banner-surface=attached]/composer-surface:bg-(--chat-composer-glass-surface)",
+    "group-has-data-[composer-banner-surface=attached]/composer-surface:**:data-[chat-composer-mobile-collapsed=true]:min-h-[calc(1rem+1px)]",
     className,
   );
 }
