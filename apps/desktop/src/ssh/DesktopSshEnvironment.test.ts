@@ -10,7 +10,8 @@ import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { resolveDesktopSshCliRunner } from "./DesktopSshEnvironment.ts";
 
-const FORK_VERSION = "0.1.17-baroi.1";
+const FORK_VERSION = "0.1.17-baroi.2";
+const PREVIOUS_FORK_VERSION = "0.1.17-baroi.1";
 
 const resolveRunner = (
   appVersion: string,
@@ -48,12 +49,19 @@ describe("resolveDesktopSshCliRunner", () => {
   it.effect("runs the upstream CLI release the fork build is pinned to", () =>
     Effect.gen(function* () {
       const runner = yield* resolveRunner(FORK_VERSION);
-      assert.deepEqual(runner, { archiveVersion: "0.1.16" });
-      assert.include(buildRemoteT3RunnerScript(runner), "T3_ARCHIVE_VERSION='0.1.16'");
+      assert.deepEqual(runner, { archiveVersion: "0.1.17" });
+      assert.include(buildRemoteT3RunnerScript(runner), "T3_ARCHIVE_VERSION='0.1.17'");
     }),
   );
 
-  it.effect.each(["0.1.16", "0.1.17", "0.1.17-baroi.2", "0.1.17-nightly.20261215.1"])(
+  it.effect("keeps the pin of an earlier fork build", () =>
+    Effect.gen(function* () {
+      const runner = yield* resolveRunner(PREVIOUS_FORK_VERSION);
+      assert.deepEqual(runner, { archiveVersion: "0.1.16" });
+    }),
+  );
+
+  it.effect.each(["0.1.16", "0.1.17", "0.1.17-baroi.3", "0.1.17-nightly.20261215.1"])(
     "runs the CLI release matching app version %s",
     (appVersion) =>
       Effect.gen(function* () {
@@ -67,7 +75,7 @@ describe("resolveDesktopSshCliRunner", () => {
         env: { T3CODE_RELEASE_BASE_URL: " https://mirror.example/t3 " },
       });
       assert.deepEqual(runner, {
-        archiveVersion: "0.1.16",
+        archiveVersion: "0.1.17",
         releaseBaseUrl: "https://mirror.example/t3",
       });
     }),

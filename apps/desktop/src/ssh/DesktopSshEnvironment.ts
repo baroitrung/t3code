@@ -86,6 +86,7 @@ export interface DesktopSshEnvironmentLayerOptions {
 // This fork desktop release has no CLI archives of its own, so its SSH hosts run
 // the upstream release it is based on.
 const PINNED_SSH_CLI_VERSIONS: ReadonlyMap<string, string> = new Map([
+  ["0.1.17-baroi.2", "0.1.17"],
   ["0.1.17-baroi.1", "0.1.16"],
 ]);
 
